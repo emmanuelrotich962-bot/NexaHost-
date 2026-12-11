@@ -34,6 +34,17 @@ They are suspended, not deleted, so they can be recovered if needed. Do not resu
 
 The API verifies user tokens through Supabase Auth and does not use a service-role key. The current API is a first-stage foundation; hosting file uploads, tenant isolation, website publishing, registrar/DNS provider integrations, and payment processing are not implemented yet.
 
+## Global Domain Search and Extension Catalogue
+
+The domain platform includes a starter catalogue and search experience for both markets:
+
+- **Kenyan (.ke):** .ke, .co.ke, .or.ke, .ne.ke, .go.ke, .me.ke, .mobi.ke, .info.ke, .sc.ke and .ac.ke.
+- **International examples:** .com, .org, .net, .info, .biz, .xyz, .online, .site, .store, .tech, .app, .dev, .cloud, .ai, .io, .co, .uk, .us, .ca, .au, .de, .fr, .in, .za, .ng, .tz and .ug.
+
+The catalogue supports extension/domain text search, market filtering, extension descriptions and a shortcut that fills the domain-request form. This is a curated starter list, not a complete live TLD feed. Search results do not indicate availability, supported registration, or a live price. The .ke descriptions follow KeNIC's published extension guidance: https://kenic.or.ke/domains/products
+
+The catalogue is static reference data in the frontend, so this stage does not require a Supabase schema change. A later provider-integration stage should move supported extension metadata, provider coverage, registration term limits, pricing timestamps and availability status into a controlled backend catalogue. Do not store provider API credentials in browser code.
+
 ## NexaHost Global: dual-market domain roadmap
 
 The customer platform is being designed for both the Kenyan and international domain markets from the beginning, using one account system and one domain-management experience.
