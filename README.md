@@ -183,3 +183,15 @@ The API now exposes:
 Both markets intentionally report `not_configured` until NexaHost has an authorised provider relationship and a reviewed adapter implementation. The availability endpoint returns HTTP 503 with `availability: "not_checked"`; it does not guess, simulate a registry response, reserve a domain, or register anything. The API currently has no live KeNIC EPP or international registrar connection.
 
 No Supabase schema change is required for this backend foundation. Provider credentials, when legitimately issued, must be stored only as private Render environment variables and never in GitHub or browser code. Implement and test each provider adapter against that provider's current API documentation and sandbox before enabling it. Keep registration, renewal, DNS changes and customer payments disabled until the relevant authorisations and safeguards are complete.
+
+## Registrar management centre and worldwide payments roadmap
+
+The domain platform now includes an administrator-only Registrar Management Centre, visible only after the signed-in profile has the protected `admin` role. It displays:
+- Kenyan and international provider connection states from the API.
+- The curated extension catalogue with an explicit “catalogue only / provider unconfirmed” status.
+- Existing domain requests and their current review states.
+- Renewal readiness limitations: current domain-order records do not contain verified expiry dates or provider renewal references.
+- Revenue reporting limitations: current records do not contain confirmed prices, provider costs, payment references or settled transactions, so revenue and profit are not fabricated.
+- Worldwide payment readiness, with Kenya and international payment categories clearly marked as planned rather than connected.
+
+No Supabase schema changes were made for this UI-only milestone. The next secure backend milestone must introduce admin-controlled provider/TLD configuration, verified domain lifecycle events, expiry/renewal records and a financial ledger with strict RLS or server-side admin authorization. Payment integration must use a suitable authorised gateway selected after checking merchant eligibility, country coverage, settlement currencies, fees, refunds, disputes and compliance. A country/method must not be advertised as supported until tested. Do not collect real customer payments until the authorised registrar/provider agreement and secure payment setup are in place. Provider secrets belong only in private server environment variables, never in frontend code or GitHub.
