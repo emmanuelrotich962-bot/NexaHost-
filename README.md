@@ -195,3 +195,7 @@ The domain platform now includes an administrator-only Registrar Management Cent
 - Worldwide payment readiness, with Kenya and international payment categories clearly marked as planned rather than connected.
 
 No Supabase schema changes were made for this UI-only milestone. The next secure backend milestone must introduce admin-controlled provider/TLD configuration, verified domain lifecycle events, expiry/renewal records and a financial ledger with strict RLS or server-side admin authorization. Payment integration must use a suitable authorised gateway selected after checking merchant eligibility, country coverage, settlement currencies, fees, refunds, disputes and compliance. A country/method must not be advertised as supported until tested. Do not collect real customer payments until the authorised registrar/provider agreement and secure payment setup are in place. Provider secrets belong only in private server environment variables, never in frontend code or GitHub.
+
+## Detailed payment implementation plan
+
+The payment roadmap is documented in [docs/payments-roadmap.md](docs/payments-roadmap.md). It covers M-Pesa Daraja 3.0, candidate PSP integrations for cards and mobile money (including Pesapal and Flutterwave), Airtel Money through an approved provider where supported, secure callback verification, reconciliation, refunds, and a staged sandbox-to-production rollout. These are planned options only: no payment provider is connected and no live payment collection is enabled.
