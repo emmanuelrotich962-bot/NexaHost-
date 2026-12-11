@@ -8,7 +8,7 @@ NexaHost is a domain and web-hosting company website with a customer portal and 
 - **Supabase backend:** Project `NexaHost` — shared authentication and database.
 - **Render website:** https://nexahost-2.onrender.com — static site linked to the repository's `main` branch.
 
-The Render static site is configured to auto-deploy when new commits reach `main`. The homepage, customer portal, and domain infrastructure page share the same `nexahost-config.js` client configuration.
+The Render static site is configured to auto-deploy when new commits reach `main`. The homepage, customer portal, and domain infrastructure page share the same `nexahost-config.js` client configuration. The customer and domain dashboards now verify each signed-in Supabase session against the main API (`GET /api/v1/me`) before loading protected dashboard data. Dashboard data queries still use the Supabase client with the existing Row Level Security policies; the API identity check is an additional gate, not a replacement for RLS.
 
 ## Official deployment layout
 
@@ -30,6 +30,7 @@ They are suspended, not deleted, so they can be recovered if needed. Do not resu
 - Health: https://nexahost-1qxh.onrender.com/health
 - Public API status: https://nexahost-1qxh.onrender.com/api/v1/status
 - Authenticated identity: `GET /api/v1/me` with a valid Supabase access token in the Authorization Bearer header.
+- Both `dashboard.html` and `domain-platform.html` call this endpoint after sign-in and confirm that the API returns the same user ID as the Supabase session.
 
 The API verifies user tokens through Supabase Auth and does not use a service-role key. The current API is a first-stage foundation; hosting file uploads, tenant isolation, website publishing, registrar/DNS provider integrations, and payment processing are not implemented yet.
 
