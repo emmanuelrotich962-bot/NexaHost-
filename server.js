@@ -139,8 +139,8 @@ app.post("/api/v1/sites/:siteId/publish", requireUser, async (req, res, next) =>
       }
       const extension = file.relative_path.slice(file.relative_path.lastIndexOf(".")).toLowerCase();
       if (!publishableExtensions.has(extension)) return res.status(400).json({ error: "Unsupported website file type: " + extension });
-      if (!Number.isSafeInteger(Number(file.size_bytes)) || Number(file.size_bytes) < 0 || Number(file.size_bytes) > 20 * 1024 * 1024) {
-        return res.status(400).json({ error: "A website file exceeds the 20 MB file limit." });
+      if (!Number.isSafeInteger(Number(file.size_bytes)) || Number(file.size_bytes) < 0 || Number(file.size_bytes) > 50 * 1024 * 1024) {
+        return res.status(400).json({ error: "A website file exceeds the 50 MB file limit." });
       }
       totalBytes += Number(file.size_bytes);
       const finalName = file.relative_path.toLowerCase().split("/").pop();
