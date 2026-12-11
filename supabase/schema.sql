@@ -169,3 +169,13 @@ with check (public.is_nexahost_admin());
 
 -- IMPORTANT: A project owner must manually grant the first admin role.
 -- See README.md for the safe one-time SQL command.
+
+
+-- Portal profile fields used by the customer account page.
+-- Safe to run on an existing NexaHost database as well as a fresh setup.
+alter table public.profiles
+  add column if not exists address text;
+
+-- Keep profile text fields within sensible limits.
+alter table public.profiles
+  add constraint profiles_full_name_length check (full_name is null or char_length(full_name) <= 100);
