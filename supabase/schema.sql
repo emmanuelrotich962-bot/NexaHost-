@@ -273,3 +273,8 @@ grant select, insert, update, delete on public.support_tickets to authenticated;
 grant select, insert, update, delete on public.dns_zones to authenticated;
 grant select, insert, update, delete on public.dns_records to authenticated;
 grant select, insert, update, delete on public.registry_project to authenticated;
+
+
+-- Supabase's built-in event-trigger helper should not be callable through the Data API.
+-- The database-owned event trigger continues to execute as its owner.
+revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
