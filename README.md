@@ -10,6 +10,29 @@ NexaHost is a domain and web-hosting company website with a customer portal and 
 
 The Render static site is configured to auto-deploy when new commits reach `main`. The homepage, customer portal, and domain infrastructure page share the same `nexahost-config.js` client configuration.
 
+## Official deployment layout
+
+Keep exactly these two Render services active for the current NexaHost setup:
+
+- **Public website (Render Static Site):** https://nexahost-2.onrender.com — serves the homepage and customer-facing HTML pages.
+- **Main API (Render Web Service):** https://nexahost-1qxh.onrender.com — runs `server.js`, exposes `/health`, `/api/v1/status`, and authenticated `/api/v1/me`.
+
+The API service uses the repository-root `Dockerfile`, `package.json`, and `server.js`. Its required Render environment variables are `SUPABASE_URL`, `SUPABASE_ANON_KEY` (the publishable key), `WEB_ORIGIN`, and `NODE_ENV=production`. Never add a Supabase service-role or secret key to this service's public code or browser bundle.
+
+Two duplicate Render web-service entries were suspended to prevent duplicate/inconsistent deployments:
+- `NexaHost` — https://nexahost-it36.onrender.com
+- `NexaHost--1` — https://nexahost-1-qwow.onrender.com (had an incorrect root directory setting)
+
+They are suspended, not deleted, so they can be recovered if needed. Do not resume them as production services. The static website and selected API remain active.
+
+## Main API checks
+
+- Health: https://nexahost-1qxh.onrender.com/health
+- Public API status: https://nexahost-1qxh.onrender.com/api/v1/status
+- Authenticated identity: `GET /api/v1/me` with a valid Supabase access token in the Authorization Bearer header.
+
+The API verifies user tokens through Supabase Auth and does not use a service-role key. The current API is a first-stage foundation; hosting file uploads, tenant isolation, website publishing, registrar/DNS provider integrations, and payment processing are not implemented yet.
+
 ## Main project files
 
 - `index.html` — public blue-and-white homepage.
