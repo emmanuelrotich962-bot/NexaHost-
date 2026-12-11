@@ -10,8 +10,7 @@
 <section class="card hidden" id="portal"><div class="top"><div><h1 id="heading">Dashboard</h1><div class="muted" id="who"></div></div><button class="alt" id="logout">Sign out</button></div><div class="stats" id="stats"></div><nav class="tabs" id="tabs" aria-label="Dashboard sections"></nav><div id="content"></div></section>
 <p class="muted">Security: NexaHost never stores readable passwords. Never share your password or email verification links. Use a unique password for this account.</p>
 </main><script src="nexahost-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
-/* SETUP: replace these two values with your own Supabase Project URL and publishable/anon key.
-   Never place a service_role or secret key in this public HTML file or GitHub. */
+/* Shared Supabase settings are loaded from nexahost-config.js. Never use a service_role/secret key in browser code. */
 const CFG=window.NEXAHOST_CONFIG||{};
 const SUPABASE_URL=CFG.supabaseUrl||"";
 const SUPABASE_ANON_KEY=CFG.supabaseAnonKey||"";
