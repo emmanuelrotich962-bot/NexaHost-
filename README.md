@@ -34,6 +34,19 @@ They are suspended, not deleted, so they can be recovered if needed. Do not resu
 
 The API verifies user tokens through Supabase Auth and does not use a service-role key. The current API is a first-stage foundation; hosting file uploads, tenant isolation, website publishing, registrar/DNS provider integrations, and payment processing are not implemented yet.
 
+## NexaHost Global: dual-market domain roadmap
+
+The customer platform is being designed for both the Kenyan and international domain markets from the beginning, using one account system and one domain-management experience.
+
+- **Kenyan market:** .ke namespace extensions such as .ke and .co.ke, subject to KeNIC policies, eligibility and an authorised registrar relationship.
+- **International market:** extensions such as .com, .org and .net, subject to each registry's rules and the required registrar/provider agreements.
+- **Shared platform:** customer accounts, domain requests, renewals workflow design, DNS management, support and administration.
+- **Proposed own registry:** .nexaglobal is only a proposal. It is not available for public registration unless and until the applicable ICANN process, registry requirements and root-zone delegation are completed.
+
+The domain platform labels requests as Kenyan or international based on the entered extension and checks that a manually selected market matches the domain. The current request form does not perform a live availability lookup or complete a registration. The existing database stores the requested domain and registration period; the market label is derived from the domain suffix. No registry/EPP connection, live domain pricing, payment collection, public DNS publishing or automated renewal is active.
+
+Implementation order: (1) shared domain catalogue and request workflow for both markets, (2) registry/provider adapter layer and verified availability/pricing, (3) accredited .ke registrar connection, (4) international registrar/provider connections by TLD, (5) production billing, renewal, DNSSEC, abuse handling, monitoring and compliance. Do not represent a request as a registered domain or accept payment for unavailable services.
+
 ## Main project files
 
 - `index.html` — public blue-and-white homepage.
