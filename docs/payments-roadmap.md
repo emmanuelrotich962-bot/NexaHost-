@@ -81,3 +81,40 @@ RLS should allow customers to read only their own payment history. Payment creat
 - Central Bank of Kenya directory of authorised payment service providers (verify the latest edition before selecting a provider): https://www.centralbank.go.ke/
 
 **Important:** Fees, supported methods, country coverage, onboarding rules, and regulatory status can change. Re-check directly with the provider and the relevant regulator before implementation or launch. Because the project owner is under 18, any merchant account, contract, KYC, settlement account, or production payment activation must be handled by an eligible adult/legal business representative with the provider's approval.
+
+## Worldwide checkout coverage (country-aware)
+
+NexaHost should use a **payment orchestration layer**: one checkout experience that selects only methods enabled for the customer's country, currency, order type, and the merchant account's approved capabilities. Do not promise every method in every country.
+
+### Global method catalogue to plan for
+
+| Region / market | Methods to evaluate |
+|---|---|
+| Worldwide / cross-border | Visa, Mastercard, American Express where enabled; hosted card checkout; PayPal where merchant and buyer are eligible |
+| Kenya | M-Pesa Daraja, bank cards, bank transfer; Airtel Money only through a provider that confirms support |
+| East Africa | Country-specific mobile money (for example Uganda, Tanzania, Rwanda), cards, and bank transfer through a provider with local coverage |
+| West Africa | Country-specific mobile money, bank transfer, USSD and cards; evaluate Flutterwave / Paystack coverage by country |
+| South Africa | Cards, bank-account payments and locally supported instant bank/payment methods |
+| United States / Canada | Cards, Apple Pay / Google Pay where enabled, ACH or local bank debit/transfer where supported |
+| United Kingdom / Europe | Cards, Apple Pay / Google Pay, bank transfer / SEPA, and country-specific methods such as iDEAL or Bancontact where supported |
+| India | UPI, cards and local bank methods through a provider legally able to onboard the merchant |
+| China / selected Asian markets | Alipay, WeChat Pay, cards and local bank methods through an approved cross-border provider |
+| Southeast Asia | Country-specific wallets and bank methods such as GrabPay or local real-time bank rails, only where supported |
+| Latin America | Country-specific methods such as Pix (Brazil), local bank transfers and wallets, plus cards through a supported provider |
+| Middle East | Country-specific debit schemes and wallets, bank transfer and cards where supported |
+
+This is a future-facing discovery catalogue, not a claim that NexaHost or any named gateway can currently accept all these methods. Each method needs country-by-country provider confirmation, merchant underwriting, currency/settlement checks, legal review and successful sandbox tests before it appears at checkout.
+
+### Receiving payments versus sending money
+
+The first release is for **collecting customer payments**. Paying out refunds, commissions, affiliate balances, or supplier funds is a separate regulated/contractual capability. Do not build a customer wallet, stored-value balance, money transfer service, or cross-border remittance feature as if it were ordinary checkout. Any future payouts must use an appropriately authorised provider, verified recipients, eligibility checks, audit trails, sanctions/fraud controls and applicable legal approvals.
+
+### Checkout experience
+
+- Detect the billing country from the customer's explicit selection (do not rely only on IP geolocation).
+- Let the customer choose a supported currency and show the exact amount, currency, conversion/fees and refund terms before checkout.
+- Display only payment methods confirmed as enabled for that merchant account and country.
+- Keep a clear fallback route when a local method is unavailable.
+- Record both the customer-presented amount/currency and the provider settlement amount/currency for reconciliation.
+- Never imply that "worldwide" means every country is supported; publish a maintained country-and-method coverage matrix.
+
