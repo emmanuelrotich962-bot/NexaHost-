@@ -38,11 +38,58 @@ commit;
 
 Confirm exactly one row was updated. Sign out and sign in again. Do not give administrator access to customers; keep the trigger enabled after this one-time change.
 
-Before inviting customers:
-1. In Supabase Authentication settings, configure the Site URL and Redirect URLs to match the deployed NexaHost site.
-2. Configure email confirmation and password recovery.
-3. Register and verify your own account, then promote it using the one-time SQL above.
-4. Test using a separate customer account and confirm that it cannot view other customers' data or use administrator features.
+## Finish authentication and administrator setup
+
+### 1. Configure Supabase Auth URLs
+
+Open [NexaHost Auth URL Configuration](https://supabase.com/dashboard/project/rdduoqyocuztnwgcnpyw/auth/url-configuration) and set:
+
+- **Site URL:** `https://nexahost-2.onrender.com`
+- **Redirect URL allow list:** add `https://nexahost-2.onrender.com/**`
+
+If you also test through a local development server, add its exact local URL pattern separately (for example, `http://localhost:5500/**`). Do not add broad or unrelated domains.
+
+### 2. Enable email confirmation
+
+Open [NexaHost Email Auth Provider](https://supabase.com/dashboard/project/rdduoqyocuztnwgcnpyw/auth/providers) and open the Email provider settings. Keep **Confirm email** enabled. Configure a working sender/SMTP provider before inviting customers; Supabase's default email service has sending limits. Keep password recovery enabled.
+
+The customer portal now explicitly sends signup confirmation and password recovery links back to the deployed `dashboard.html` page.
+
+### 3. Create and verify the first administrator account
+
+1. Open [NexaHost Client Portal](https://nexahost-2.onrender.com/dashboard.html).
+2. Select **Create customer account**.
+3. Enter your own name, email and a strong unique password (at least 10 characters).
+4. Submit, then open the verification email and follow its link.
+5. Return to the Client Portal and sign in.
+
+Never send your password or verification link to anyone, including support.
+
+### 4. Promote your verified account
+
+In Supabase, open **SQL Editor → New query**. Replace `YOUR-ACCOUNT-EMAIL` below with the exact email used above and run this once:
+
+```sql
+begin;
+alter table public.profiles disable trigger protect_nexahost_role;
+update public.profiles
+set role = 'admin'
+where id = (select id from auth.users where email = 'YOUR-ACCOUNT-EMAIL');
+alter table public.profiles enable trigger protect_nexahost_role;
+commit;
+
+select id, role
+from public.profiles
+where id = (select id from auth.users where email = 'YOUR-ACCOUNT-EMAIL');
+```
+
+Confirm that exactly one profile is returned with role `admin`. If no row is updated, confirm the account completed registration and email verification first. Keep the role-protection trigger enabled. Sign out of the portal, sign in again, and confirm that the Administrator dashboard appears.
+
+### 5. Test customer permissions
+
+Use a second email address that you control to create a separate customer account. Verify its email and sign in. Confirm that it sees only its own requests, can submit a support ticket/domain/hosting request, and cannot access the admin dashboard or change its own role. Then sign back into the administrator account and confirm you can review the test requests and update their statuses.
+
+Do not use real customer payments or promise live domain activation during these tests.
 
 ## What currently works
 
