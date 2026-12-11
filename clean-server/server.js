@@ -139,6 +139,30 @@ app.post("/api/v1/domains/availability", requireUser, (req, res) => {
   });
 });
 
+
+app.get("/api/v1/domains/providers", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({
+    markets: [
+      { id: "kenyan", availabilityLookup: false, registration: false },
+      { id: "international", availabilityLookup: false, registration: false }
+    ],
+    liveAvailability: false,
+    registration: false,
+    dnsManagement: false,
+    payments: false
+  });
+});
+
+app.post("/api/v1/sites/:siteId/publish", requireUser, (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  return res.status(503).json({
+    code: "PUBLISHING_NOT_CONFIGURED",
+    status: "not_active",
+    message: "Website publishing is not enabled yet. Your files remain private in your account."
+  });
+});
+
 app.use((err, _req, res, _next) => {
   if (err?.message === "Origin not allowed") {
     return res.status(403).json({ error: "Origin not allowed." });
