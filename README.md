@@ -132,3 +132,10 @@ Do not use real customer payments or promise live domain activation during these
 - The proposed `.nexaglobal` TLD is not a delegated public extension. It requires the relevant ICANN process and root-zone delegation.
 - No real payment collection, hosting provisioning, EPP/RDAP registrar integration, DNSSEC signing, or production DNS network is connected yet.
 - This is not yet a production-certified registrar or hosting/billing platform. Do not accept real customer payments or promise live domain/hosting activation until the required providers, operational safeguards, backups, monitoring, and security testing are complete.
+
+
+## Customer website hosting (first stage)
+
+The customer portal links to `hosting.html`. Create a **private** Supabase Storage bucket named `nexahost-sites` before uploads can work. Set a 20 MB per-file limit and restrict allowed content types to HTML, CSS, JavaScript, JSON, plain text, SVG, PNG/JPEG/GIF/WebP, icons, and web fonts. Run `supabase/hosting.sql` in Supabase SQL Editor. Object paths are scoped to the signed-in user's UUID, and project metadata is protected by database RLS.
+
+This first stage supports directory/multiple-file uploads (not ZIP extraction), private file listing, and isolated preview. It does not yet publish websites or activate subdomains. Public publishing requires a separate static-content serving gateway, verified domain/DNS routing, SSL, quotas, abuse controls, and end-to-end testing. Requested subdomain names are reservations only, not active public hostnames.
