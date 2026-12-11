@@ -171,6 +171,78 @@ app.post("/api/v1/sites/:siteId/publish", requireUser, async (req, res, next) =>
   }
 });
 
+
+// Domain-provider adapter registry.
+// No registrar credentials or live provider adapters are configured yet.
+// Keep provider secrets in Render environment variables only when an authorised
+// provider relationship and its technical documentation are in place.
+const domainProviderAdapters = Object.freeze({
+  kenyan: Object.freeze({ market: "kenyan", enabled: false, adapter: null }),
+  international: Object.freeze({ market: "international", enabled: false, adapter: null })
+});
+
+function normaliseDomainName(value) {
+  if (typeof value !== "string") return null;
+  const domain = value.trim().toLowerCase().replace(/\\.$/, "");
+  if (domain.length > 253) return null;
+  const labels = domain.split(".");
+  if (labels.length < 2 || labels.some(label =>
+    label.length < 1 || label.length > 63 ||
+    !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label)
+  )) return null;
+  if (!/^[a-z]{2,63}$/.test(labels[labels.length - 1])) return null;
+  return domain;
+}
+
+function providerForDomain(domain) {
+  return domain.endsWith(".ke")
+    ? domainProviderAdapters.kenyan
+    : domainProviderAdapters.international;
+}
+
+app.get("/api/v1/domains/providers", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({
+    markets: [
+      { id: "kenyan", label: "Kenyan domains", availabilityLookup: "not_configured" },
+      { id: "international", label: "International domains", availabilityLookup: "not_configured" }
+    ],
+    liveAvailability: false,
+    registration: false,
+    message: "Provider adapters are not connected. Catalogue entries do not represent live availability or registration support."
+  });
+});
+
+app.post("/api/v1/domains/availability", requireUser, async (req, res) => {
+  const domain = normaliseDomainName(req.body && req.body.domain);
+  if (!domain) {
+    return res.status(400).json({ error: "Enter a valid domain name, such as example.co.ke or example.com." });
+  }
+
+  const provider = providerForDomain(domain);
+  if (!provider.enabled || !provider.adapter || typeof provider.adapter.checkAvailability !== "function") {
+    res.set("Cache-Control", "no-store");
+    return res.status(503).json({
+      code: "DOMAIN_PROVIDER_NOT_CONFIGURED",
+      domain,
+      market: provider.market,
+      availability: "not_checked",
+      registered: false,
+      message: "Live availability checking is not connected for this market yet. No registry lookup was performed."
+    });
+  }
+
+  // A provider adapter must be implemented and security-reviewed before this
+  // branch can be enabled. Never infer availability from a failed provider call.
+  return res.status(503).json({
+    code: "DOMAIN_PROVIDER_NOT_CONFIGURED",
+    domain,
+    market: provider.market,
+    availability: "not_checked",
+    registered: false
+  });
+});
+
 app.get("/api/v1/me", requireUser, (req, res) => {
   res.set("Cache-Control", "no-store");
   // Return only non-secret identity fields; never return access or refresh tokens.
