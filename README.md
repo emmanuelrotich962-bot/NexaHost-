@@ -172,3 +172,14 @@ The API now accepts authenticated publish requests at `POST /api/v1/sites/:siteI
 To enable this protected control-plane endpoint, a project administrator must add the Supabase **service_role secret** as the Render API environment variable `SUPABASE_SERVICE_ROLE_KEY`. Obtain it from the Supabase project API keys page and paste it only into Render's secret environment-variable editor. Never commit it to GitHub, place it in browser code, or send it in chat. Existing API functionality continues without this variable, but publish requests return HTTP 503 until it is configured.
 
 Public serving is intentionally not implemented on the API hostname. Customer HTML/JavaScript must be served from a separate isolated hosting origin (not the same origin as authenticated NexaHost API/dashboard). A wildcard hosting domain, DNS records, TLS, and the serving gateway must be configured before any site can become `published`.
+
+
+## Secure domain-provider backend foundation
+
+The API now exposes:
+- `GET /api/v1/domains/providers` — reports Kenyan and international provider integration status without exposing credentials.
+- `POST /api/v1/domains/availability` — authenticated, validated availability-check request endpoint.
+
+Both markets intentionally report `not_configured` until NexaHost has an authorised provider relationship and a reviewed adapter implementation. The availability endpoint returns HTTP 503 with `availability: "not_checked"`; it does not guess, simulate a registry response, reserve a domain, or register anything. The API currently has no live KeNIC EPP or international registrar connection.
+
+No Supabase schema change is required for this backend foundation. Provider credentials, when legitimately issued, must be stored only as private Render environment variables and never in GitHub or browser code. Implement and test each provider adapter against that provider's current API documentation and sandbox before enabling it. Keep registration, renewal, DNS changes and customer payments disabled until the relevant authorisations and safeguards are complete.
