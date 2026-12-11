@@ -139,3 +139,12 @@ Do not use real customer payments or promise live domain activation during these
 The customer portal links to `hosting.html`. Create a **private** Supabase Storage bucket named `nexahost-sites` before uploads can work. Set a 20 MB per-file limit and restrict allowed content types to HTML, CSS, JavaScript, JSON, plain text, SVG, PNG/JPEG/GIF/WebP, icons, and web fonts. Run `supabase/hosting.sql` in Supabase SQL Editor. Object paths are scoped to the signed-in user's UUID, and project metadata is protected by database RLS.
 
 This first stage supports directory/multiple-file uploads (not ZIP extraction), private file listing, and isolated preview. It does not yet publish websites or activate subdomains. Public publishing requires a separate static-content serving gateway, verified domain/DNS routing, SSL, quotas, abuse controls, and end-to-end testing. Requested subdomain names are reservations only, not active public hostnames.
+
+
+## Publishing request workflow
+
+The API now accepts authenticated publish requests at `POST /api/v1/sites/:siteId/publish`. It verifies ownership, validates the private storage path prefix, allowed file extensions, file count, per-file size, total size, and presence of an `index.html` file. Successful requests move the site to `pending_publish`; they do **not** make the website public.
+
+To enable this protected control-plane endpoint, a project administrator must add the Supabase **service_role secret** as the Render API environment variable `SUPABASE_SERVICE_ROLE_KEY`. Obtain it from the Supabase project API keys page and paste it only into Render's secret environment-variable editor. Never commit it to GitHub, place it in browser code, or send it in chat. Existing API functionality continues without this variable, but publish requests return HTTP 503 until it is configured.
+
+Public serving is intentionally not implemented on the API hostname. Customer HTML/JavaScript must be served from a separate isolated hosting origin (not the same origin as authenticated NexaHost API/dashboard). A wildcard hosting domain, DNS records, TLS, and the serving gateway must be configured before any site can become `published`.
