@@ -61,5 +61,5 @@ $("content").addEventListener("submit",async e=>{e.preventDefault();const f=e.ta
  }catch(x){alert(x.message||"Unable to save. Please try again.");}
 });
 $("content").addEventListener("change",async e=>{const el=e.target;if(!el.dataset.table)return;const allowed={domain_orders:["pending","processing","active","failed","cancelled"],hosting_orders:["pending","processing","active","suspended","cancelled"],support_tickets:["open","in_progress","resolved","closed"]};if(!profile||profile.role!=="admin"||!allowed[el.dataset.table]?.includes(el.value))return;const {error}=await db.from(el.dataset.table).update({status:el.value}).eq("id",el.dataset.id);if(error)alert(error.message);else{alert("Status updated.");await render()}});
-if(!configured){$("authBtn").disabled=true;}else{db.auth.onAuthStateChange(()=>setTimeout(()=>loadSession().catch(e=>say(e.message)),0));loadSession().catch(e=>say(e.message));}
+if(!configured){$("authBtn").disabled=false;say("Your portal is ready for setup. Add your Supabase Project URL and publishable/anon key to activate real registration and sign-in.");}else{db.auth.onAuthStateChange(()=>setTimeout(()=>loadSession().catch(e=>say(e.message)),0));loadSession().catch(e=>say(e.message));}
 </script></body></html>
