@@ -14,57 +14,65 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
-create or replace function public.is_nexahost_admin()
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+
+create or replace function private.is_nexahost_admin()
 returns boolean
 language sql
 stable
 security definer
-set search_path = public
-as $$
-  select exists (
+set search_path = ''
+as $fn$
+  select auth.uid() is not null and exists (
     select 1 from public.profiles
     where id = auth.uid() and role = 'admin'
   );
-$$;
+$fn$;
+revoke all on function private.is_nexahost_admin() from public, anon;
+grant execute on function private.is_nexahost_admin() to authenticated;
 
-create or replace function public.create_nexahost_profile()
+create or replace function private.create_nexahost_profile()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
-as $$
+set search_path = ''
+as $fn$
 begin
   insert into public.profiles (id, full_name)
   values (new.id, coalesce(new.raw_user_meta_data ->> 'full_name', ''))
   on conflict (id) do nothing;
   return new;
 end;
-$$;
+$fn$;
 
 drop trigger if exists on_nexahost_auth_user_created on auth.users;
 create trigger on_nexahost_auth_user_created
 after insert on auth.users
-for each row execute procedure public.create_nexahost_profile();
+for each row execute function private.create_nexahost_profile();
+revoke all on function private.create_nexahost_profile() from public, anon, authenticated;
 
-create or replace function public.protect_nexahost_profile_role()
+create or replace function private.protect_nexahost_profile_role()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
-as $$
+set search_path = ''
+as $fn$
 begin
-  if new.role is distinct from old.role and not public.is_nexahost_admin() then
+  if new.role is distinct from old.role and not private.is_nexahost_admin() then
     raise exception 'Only a NexaHost administrator can change account roles.';
   end if;
   new.updated_at = now();
   return new;
 end;
-$$;
+$fn$;
 
 drop trigger if exists protect_nexahost_role on public.profiles;
 create trigger protect_nexahost_role
 before update on public.profiles
-for each row execute procedure public.protect_nexahost_profile_role();
+for each row execute function private.protect_nexahost_profile_role();
+revoke all on function private.protect_nexahost_profile_role() from public, anon, authenticated;
 
 create table if not exists public.domain_orders (
   id uuid primary key default gen_random_uuid(),
@@ -111,18 +119,18 @@ alter table public.support_tickets enable row level security;
 drop policy if exists "Profiles: read own or admin" on public.profiles;
 create policy "Profiles: read own or admin" on public.profiles
 for select to authenticated
-using (id = auth.uid() or public.is_nexahost_admin());
+using (id = auth.uid() or private.is_nexahost_admin());
 
 drop policy if exists "Profiles: update own or admin" on public.profiles;
 create policy "Profiles: update own or admin" on public.profiles
 for update to authenticated
-using (id = auth.uid() or public.is_nexahost_admin())
-with check (id = auth.uid() or public.is_nexahost_admin());
+using (id = auth.uid() or private.is_nexahost_admin())
+with check (id = auth.uid() or private.is_nexahost_admin());
 
 drop policy if exists "Domain orders: customer or admin read" on public.domain_orders;
 create policy "Domain orders: customer or admin read" on public.domain_orders
 for select to authenticated
-using (user_id = auth.uid() or public.is_nexahost_admin());
+using (user_id = auth.uid() or private.is_nexahost_admin());
 
 drop policy if exists "Domain orders: customer create" on public.domain_orders;
 create policy "Domain orders: customer create" on public.domain_orders
@@ -132,13 +140,13 @@ with check (user_id = auth.uid());
 drop policy if exists "Domain orders: admin manage" on public.domain_orders;
 create policy "Domain orders: admin manage" on public.domain_orders
 for all to authenticated
-using (public.is_nexahost_admin())
-with check (public.is_nexahost_admin());
+using (private.is_nexahost_admin())
+with check (private.is_nexahost_admin());
 
 drop policy if exists "Hosting orders: customer or admin read" on public.hosting_orders;
 create policy "Hosting orders: customer or admin read" on public.hosting_orders
 for select to authenticated
-using (user_id = auth.uid() or public.is_nexahost_admin());
+using (user_id = auth.uid() or private.is_nexahost_admin());
 
 drop policy if exists "Hosting orders: customer create" on public.hosting_orders;
 create policy "Hosting orders: customer create" on public.hosting_orders
@@ -148,13 +156,13 @@ with check (user_id = auth.uid());
 drop policy if exists "Hosting orders: admin manage" on public.hosting_orders;
 create policy "Hosting orders: admin manage" on public.hosting_orders
 for all to authenticated
-using (public.is_nexahost_admin())
-with check (public.is_nexahost_admin());
+using (private.is_nexahost_admin())
+with check (private.is_nexahost_admin());
 
 drop policy if exists "Support: customer or admin read" on public.support_tickets;
 create policy "Support: customer or admin read" on public.support_tickets
 for select to authenticated
-using (user_id = auth.uid() or public.is_nexahost_admin());
+using (user_id = auth.uid() or private.is_nexahost_admin());
 
 drop policy if exists "Support: customer create" on public.support_tickets;
 create policy "Support: customer create" on public.support_tickets
@@ -164,8 +172,8 @@ with check (user_id = auth.uid());
 drop policy if exists "Support: admin manage" on public.support_tickets;
 create policy "Support: admin manage" on public.support_tickets
 for all to authenticated
-using (public.is_nexahost_admin())
-with check (public.is_nexahost_admin());
+using (private.is_nexahost_admin())
+with check (private.is_nexahost_admin());
 
 -- IMPORTANT: A project owner must manually grant the first admin role.
 -- See README.md for the safe one-time SQL command.
@@ -205,31 +213,31 @@ alter table public.dns_records enable row level security;
 
 drop policy if exists "DNS zones read own or admin" on public.dns_zones;
 create policy "DNS zones read own or admin" on public.dns_zones for select to authenticated
-using(user_id=auth.uid() or public.is_nexahost_admin());
+using(user_id=auth.uid() or private.is_nexahost_admin());
 drop policy if exists "DNS zones create own" on public.dns_zones;
 create policy "DNS zones create own" on public.dns_zones for insert to authenticated
 with check(user_id=auth.uid());
 drop policy if exists "DNS zones owner or admin update" on public.dns_zones;
 create policy "DNS zones owner or admin update" on public.dns_zones for update to authenticated
-using(user_id=auth.uid() or public.is_nexahost_admin())
-with check(user_id=auth.uid() or public.is_nexahost_admin());
+using(user_id=auth.uid() or private.is_nexahost_admin())
+with check(user_id=auth.uid() or private.is_nexahost_admin());
 drop policy if exists "DNS zones owner or admin delete" on public.dns_zones;
 create policy "DNS zones owner or admin delete" on public.dns_zones for delete to authenticated
-using(user_id=auth.uid() or public.is_nexahost_admin());
+using(user_id=auth.uid() or private.is_nexahost_admin());
 
 drop policy if exists "DNS records read own or admin" on public.dns_records;
 create policy "DNS records read own or admin" on public.dns_records for select to authenticated
-using(user_id=auth.uid() or public.is_nexahost_admin());
+using(user_id=auth.uid() or private.is_nexahost_admin());
 drop policy if exists "DNS records create in own zone" on public.dns_records;
 create policy "DNS records create in own zone" on public.dns_records for insert to authenticated
 with check(user_id=auth.uid() and exists(select 1 from public.dns_zones z where z.id=zone_id and z.user_id=auth.uid()));
 drop policy if exists "DNS records owner or admin update" on public.dns_records;
 create policy "DNS records owner or admin update" on public.dns_records for update to authenticated
-using(user_id=auth.uid() or public.is_nexahost_admin())
-with check(user_id=auth.uid() or public.is_nexahost_admin());
+using(user_id=auth.uid() or private.is_nexahost_admin())
+with check(user_id=auth.uid() or private.is_nexahost_admin());
 drop policy if exists "DNS records owner or admin delete" on public.dns_records;
 create policy "DNS records owner or admin delete" on public.dns_records for delete to authenticated
-using(user_id=auth.uid() or public.is_nexahost_admin());
+using(user_id=auth.uid() or private.is_nexahost_admin());
 
 create table if not exists public.registry_project (
  id integer primary key default 1 check(id=1),
@@ -242,10 +250,20 @@ create table if not exists public.registry_project (
 alter table public.registry_project enable row level security;
 drop policy if exists "Registry project admin read" on public.registry_project;
 create policy "Registry project admin read" on public.registry_project for select to authenticated
-using(public.is_nexahost_admin());
+using(private.is_nexahost_admin());
 drop policy if exists "Registry project admin update" on public.registry_project;
 create policy "Registry project admin update" on public.registry_project for all to authenticated
-using(public.is_nexahost_admin()) with check(public.is_nexahost_admin());
+using(private.is_nexahost_admin()) with check(private.is_nexahost_admin());
 insert into public.registry_project(id,proposed_tld,approval_status,notes)
 values(1,'.nexaglobal','proposed','Proposed TLD only; public delegation has not been established.')
 on conflict(id) do nothing;
+
+
+-- Explicit Data API table grants; RLS remains the row-level security boundary.
+grant select, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.domain_orders to authenticated;
+grant select, insert, update, delete on public.hosting_orders to authenticated;
+grant select, insert, update, delete on public.support_tickets to authenticated;
+grant select, insert, update, delete on public.dns_zones to authenticated;
+grant select, insert, update, delete on public.dns_records to authenticated;
+grant select, insert, update, delete on public.registry_project to authenticated;
