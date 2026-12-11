@@ -4,5 +4,6 @@
 */
 window.NEXAHOST_CONFIG = {
   supabaseUrl: "https://rdduoqyocuztnwgcnpyw.supabase.co",
-  supabaseAnonKey: "sb_publishable_IvO0sCNz-O-7j-NmT8HbyA_DUyTDviJ"
+  supabaseAnonKey: "sb_publishable_IvO0sCNz-O-7j-NmT8HbyA_DUyTDviJ",
+  apiBaseUrl: "https://nexahost-1qxh.onrender.com"
 };
