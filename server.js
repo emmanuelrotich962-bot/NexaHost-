@@ -69,6 +69,107 @@ async function requireUser(req, res, next) {
   }
 }
 
+
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const adminSupabase = SUPABASE_SERVICE_ROLE_KEY
+  ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    })
+  : null;
+
+const publishableExtensions = new Set([
+  ".html", ".htm", ".css", ".js", ".mjs", ".json", ".txt",
+  ".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico",
+  ".woff", ".woff2", ".ttf", ".otf"
+]);
+
+function safeRelativePath(value) {
+  if (typeof value !== "string" || !value || value.length > 500) return false;
+  if (value.startsWith("/") || value.includes("\\") || value.includes("\\0")) return false;
+  const parts = value.split("/");
+  return parts.every(part => part && part !== "." && part !== "..");
+}
+
+app.get("/api/v1/hosting/readiness", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({
+    publishRequestsEnabled: Boolean(adminSupabase),
+    publicPublishing: false,
+    note: "Public publishing remains disabled until an isolated content-serving domain and DNS routing are configured."
+  });
+});
+
+app.post("/api/v1/sites/:siteId/publish", requireUser, async (req, res, next) => {
+  if (!adminSupabase) {
+    return res.status(503).json({ error: "Publishing controls are not configured yet. The server administrator must add the private Supabase service-role key to the API environment." });
+  }
+  const siteId = req.params.siteId;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(siteId)) {
+    return res.status(400).json({ error: "Invalid website project ID." });
+  }
+  try {
+    const { data: site, error: siteError } = await adminSupabase
+      .from("customer_sites")
+      .select("id,user_id,site_name,subdomain_slug,status")
+      .eq("id", siteId)
+      .eq("user_id", req.user.id)
+      .maybeSingle();
+    if (siteError) throw siteError;
+    if (!site) return res.status(404).json({ error: "Website project not found." });
+    if (site.status !== "draft" && site.status !== "preview_ready") {
+      return res.status(409).json({ error: "This website is already in the publishing workflow." });
+    }
+
+    const { data: files, error: filesError } = await adminSupabase
+      .from("customer_site_files")
+      .select("relative_path,storage_path,content_type,size_bytes")
+      .eq("site_id", siteId)
+      .eq("user_id", req.user.id);
+    if (filesError) throw filesError;
+    if (!files || files.length === 0) return res.status(400).json({ error: "Upload website files before requesting publication." });
+    if (files.length > 250) return res.status(400).json({ error: "This website exceeds the 250-file limit." });
+
+    let totalBytes = 0;
+    let hasIndex = false;
+    for (const file of files) {
+      if (!safeRelativePath(file.relative_path)) return res.status(400).json({ error: "A website file has an unsafe path." });
+      const expectedPrefix = req.user.id + "/" + siteId + "/";
+      if (typeof file.storage_path !== "string" || !file.storage_path.startsWith(expectedPrefix)) {
+        return res.status(400).json({ error: "A website file is outside its private customer storage area." });
+      }
+      const extension = file.relative_path.slice(file.relative_path.lastIndexOf(".")).toLowerCase();
+      if (!publishableExtensions.has(extension)) return res.status(400).json({ error: "Unsupported website file type: " + extension });
+      if (!Number.isSafeInteger(Number(file.size_bytes)) || Number(file.size_bytes) < 0 || Number(file.size_bytes) > 20 * 1024 * 1024) {
+        return res.status(400).json({ error: "A website file exceeds the 20 MB file limit." });
+      }
+      totalBytes += Number(file.size_bytes);
+      if (/^(?:.*\\/)?index\\.html?$/i.test(file.relative_path)) hasIndex = true;
+    }
+    if (totalBytes > 100 * 1024 * 1024) return res.status(400).json({ error: "Website exceeds the 100 MB total upload limit." });
+    if (!hasIndex) return res.status(400).json({ error: "A website must contain an index.html file." });
+
+    const { data: updated, error: updateError } = await adminSupabase
+      .from("customer_sites")
+      .update({ status: "pending_publish", updated_at: new Date().toISOString() })
+      .eq("id", siteId)
+      .eq("user_id", req.user.id)
+      .in("status", ["draft", "preview_ready"])
+      .select("id,site_name,subdomain_slug,status,updated_at")
+      .maybeSingle();
+    if (updateError) throw updateError;
+    if (!updated) return res.status(409).json({ error: "Website status changed. Refresh and try again." });
+
+    res.set("Cache-Control", "no-store");
+    return res.status(202).json({
+      message: "Publishing request accepted for review. Your website is not public yet.",
+      site: updated,
+      publicUrl: null
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 app.get("/api/v1/me", requireUser, (req, res) => {
   res.set("Cache-Control", "no-store");
   // Return only non-secret identity fields; never return access or refresh tokens.
