@@ -50,3 +50,29 @@ Do not give administrator access to customers. Keep the database trigger enabled
 
 ## Important
 The dashboard UI and database security foundation are now in the repository. The portal will not authenticate until the Supabase project URL and publishable key are configured and the SQL schema has been run. This is not yet a fully production-certified hosting/billing platform.
+
+
+## Connected portal workflows
+
+The homepage links into the shared `dashboard.html` portal:
+- Visitors can register, sign in, and request a password-reset email.
+- Customers can save their name, phone number and address; submit domain and hosting requests; and create support tickets.
+- Administrators see customer records and all submitted requests, and can update request/ticket statuses.
+- The database role determines whether the signed-in user sees the customer or administrator dashboard. There is no public admin sign-up or browser-side role switch.
+
+The profile table now includes an `address` field. If you already ran an older version of the SQL file, run this migration once in Supabase SQL Editor:
+
+```sql
+alter table public.profiles add column if not exists address text;
+```
+
+## Required before users can sign up
+
+The GitHub code is connected, but it cannot connect to your private Supabase project until you configure it:
+1. Create your Supabase project and run `supabase/schema.sql`.
+2. In `dashboard.html`, replace the two setup placeholders with your Supabase Project URL and publishable/anon key.
+3. In Supabase Auth settings, configure email confirmation, the deployed site's Site URL and Redirect URLs, and password recovery.
+4. Register your own account, verify the email, then promote that account to `admin` using the one-time SQL procedure above.
+5. Test with a separate customer account. Confirm it cannot see other customers' records or access admin functions.
+
+The domain and hosting forms currently create requests for admin review. They do not yet perform live domain registration, provision hosting, or collect payments. Connect a registrar, hosting infrastructure and a compliant payment provider before accepting real orders.
