@@ -1,2 +1,8 @@
-/* Shared public Supabase configuration. Replace placeholders with your project's URL and publishable/anon key. Never put a service_role/secret key here. */
-window.NEXAHOST_CONFIG={supabaseUrl:"https://YOUR-PROJECT.supabase.co",supabaseAnonKey:"YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY"};
+/* NexaHost public client configuration.
+   Safe to publish: Supabase project URL + publishable key only.
+   Never place service_role or secret keys in this file.
+*/
+window.NEXAHOST_CONFIG = {
+  supabaseUrl: "https://rdduoqyocuztnwgcnpyw.supabase.co",
+  supabaseAnonKey: "sb_publishable_IvO0sCNz-O-7j-NmT8HbyA_DUyTDviJ"
+};
