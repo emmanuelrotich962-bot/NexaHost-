@@ -175,3 +175,77 @@ with check (public.is_nexahost_admin());
 -- Safe to run on an existing NexaHost database as well as a fresh setup.
 alter table public.profiles
   add column if not exists address text;
+
+
+-- NexaHost domain infrastructure: shared DNS control-plane tables.
+-- These records are stored in Supabase; they are not published to public DNS
+-- until a separately secured authoritative DNS integration is deployed.
+create table if not exists public.dns_zones (
+ id uuid primary key default gen_random_uuid(),
+ user_id uuid not null references auth.users(id) on delete cascade,
+ zone_name text not null,
+ status text not null default 'pending' check(status in ('pending','configured','published','suspended')),
+ created_at timestamptz not null default now(),
+ unique(user_id,zone_name)
+);
+create table if not exists public.dns_records (
+ id uuid primary key default gen_random_uuid(),
+ zone_id uuid not null references public.dns_zones(id) on delete cascade,
+ user_id uuid not null references auth.users(id) on delete cascade,
+ record_name text not null default '@',
+ record_type text not null check(record_type in ('A','AAAA','CNAME','MX','TXT','NS','CAA','SRV')),
+ record_content text not null,
+ ttl integer not null default 3600 check(ttl between 60 and 86400),
+ created_at timestamptz not null default now()
+);
+create index if not exists dns_zones_user_id_idx on public.dns_zones(user_id);
+create index if not exists dns_records_zone_id_idx on public.dns_records(zone_id);
+alter table public.dns_zones enable row level security;
+alter table public.dns_records enable row level security;
+
+drop policy if exists "DNS zones read own or admin" on public.dns_zones;
+create policy "DNS zones read own or admin" on public.dns_zones for select to authenticated
+using(user_id=auth.uid() or public.is_nexahost_admin());
+drop policy if exists "DNS zones create own" on public.dns_zones;
+create policy "DNS zones create own" on public.dns_zones for insert to authenticated
+with check(user_id=auth.uid());
+drop policy if exists "DNS zones owner or admin update" on public.dns_zones;
+create policy "DNS zones owner or admin update" on public.dns_zones for update to authenticated
+using(user_id=auth.uid() or public.is_nexahost_admin())
+with check(user_id=auth.uid() or public.is_nexahost_admin());
+drop policy if exists "DNS zones owner or admin delete" on public.dns_zones;
+create policy "DNS zones owner or admin delete" on public.dns_zones for delete to authenticated
+using(user_id=auth.uid() or public.is_nexahost_admin());
+
+drop policy if exists "DNS records read own or admin" on public.dns_records;
+create policy "DNS records read own or admin" on public.dns_records for select to authenticated
+using(user_id=auth.uid() or public.is_nexahost_admin());
+drop policy if exists "DNS records create in own zone" on public.dns_records;
+create policy "DNS records create in own zone" on public.dns_records for insert to authenticated
+with check(user_id=auth.uid() and exists(select 1 from public.dns_zones z where z.id=zone_id and z.user_id=auth.uid()));
+drop policy if exists "DNS records owner or admin update" on public.dns_records;
+create policy "DNS records owner or admin update" on public.dns_records for update to authenticated
+using(user_id=auth.uid() or public.is_nexahost_admin())
+with check(user_id=auth.uid() or public.is_nexahost_admin());
+drop policy if exists "DNS records owner or admin delete" on public.dns_records;
+create policy "DNS records owner or admin delete" on public.dns_records for delete to authenticated
+using(user_id=auth.uid() or public.is_nexahost_admin());
+
+create table if not exists public.registry_project (
+ id integer primary key default 1 check(id=1),
+ proposed_tld text not null default '.nexaglobal',
+ approval_status text not null default 'proposed'
+ check(approval_status in ('proposed','application_submitted','evaluation','approved','delegated','rejected')),
+ notes text,
+ updated_at timestamptz not null default now()
+);
+alter table public.registry_project enable row level security;
+drop policy if exists "Registry project admin read" on public.registry_project;
+create policy "Registry project admin read" on public.registry_project for select to authenticated
+using(public.is_nexahost_admin());
+drop policy if exists "Registry project admin update" on public.registry_project;
+create policy "Registry project admin update" on public.registry_project for all to authenticated
+using(public.is_nexahost_admin()) with check(public.is_nexahost_admin());
+insert into public.registry_project(id,proposed_tld,approval_status,notes)
+values(1,'.nexaglobal','proposed','Proposed TLD only; public delegation has not been established.')
+on conflict(id) do nothing;
