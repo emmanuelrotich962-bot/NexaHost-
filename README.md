@@ -76,3 +76,18 @@ The GitHub code is connected, but it cannot connect to your private Supabase pro
 5. Test with a separate customer account. Confirm it cannot see other customers' records or access admin functions.
 
 The domain and hosting forms currently create requests for admin review. They do not yet perform live domain registration, provision hosting, or collect payments. Connect a registrar, hosting infrastructure and a compliant payment provider before accepting real orders.
+
+
+## Shared domain infrastructure connection
+
+The homepage, customer portal and `domain-platform.html` use the same Supabase project and the shared `nexahost-config.js` configuration file.
+
+1. In Supabase, open **SQL Editor** and run the complete current `supabase/schema.sql` file. This includes the original portal tables plus `dns_zones`, `dns_records`, and `registry_project` with Row Level Security.
+2. Open `nexahost-config.js` and replace the project URL and publishable/anon key placeholders. This is the only browser configuration file used by both portals.
+3. Register and verify your own account through `dashboard.html`. Promote it to admin using the one-time SQL procedure above.
+4. Sign in to both `dashboard.html` and `domain-platform.html` with the same account. Domain requests in both interfaces use the shared `domain_orders` table. DNS zones and records are stored in the shared DNS tables.
+5. Test with a second customer account and verify it can only see its own data.
+
+The DNS manager currently saves DNS zone and record data to Supabase. It does not publish records to public authoritative DNS. A secured backend worker/API and deployed PowerDNS authoritative servers are still required for publication. Registrar requests are stored in the shared database but do not register domains until a registrar integration is contracted and configured. The proposed `.nexaglobal` extension is not public until the necessary ICANN process and root-zone delegation are complete.
+
+Never commit a Supabase service-role/secret key. Only the publishable/anon key belongs in the browser.
