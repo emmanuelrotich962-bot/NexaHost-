@@ -21,18 +21,11 @@ const $=id=>document.getElementById(id);let user=null,profile=null,activeTab="";
 const requestedTab=params.get("tab");const requestedDomain=params.get("domain")||"";const requestedService=params.get("service")||"";
 const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const say=t=>$("authMessage").textContent=t;
-async function verifyApiSession(session){
- if(!API_BASE_URL)throw new Error("NexaHost main API address is not configured.");
- const response=await fetch(API_BASE_URL+"/api/v1/me",{method:"GET",headers:{Authorization:"Bearer "+session.access_token,Accept:"application/json"},cache:"no-store",credentials:"omit",redirect:"error"});
- const result=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(result.error||"Main server could not verify your session.");
- if(result.id!==session.user.id)throw new Error("Main server identity check did not match this account.");
- return result;
-}
+function warmApi(){if(!API_BASE_URL)return;fetch(API_BASE_URL+"/health",{method:"GET",cache:"no-store",credentials:"omit",redirect:"error"}).catch(()=>{});}
 if(["starter","business","professional"].includes(plan))say("Selected hosting plan: "+plan+". Register or sign in, then submit a hosting request from your dashboard. No payment is taken here.");
 function table(headers,rows){return '<div class="scroll"><table><thead><tr>'+headers.map(x=>'<th>'+safe(x)+'</th>').join("")+'</tr></thead><tbody>'+(rows.join("")||'<tr><td colspan="'+headers.length+'">No records yet.</td></tr>')+'</tbody></table></div>'}
 function setTabs(items){$("tabs").innerHTML=items.map(t=>'<button type="button" data-tab="'+t+'" class="'+(activeTab===t?"on":"")+'">'+t[0].toUpperCase()+t.slice(1)+'</button>').join("")}
-async function loadSession(){const {data:{session},error}=await db.auth.getSession();if(error)throw error;user=session?.user||null;if(!user){$("authCard").classList.remove("hidden");$("portal").classList.add("hidden");return;}await verifyApiSession(session);$("authCard").classList.add("hidden");$("portal").classList.remove("hidden");const {data,error:e}=await db.from("profiles").select("full_name,phone,address,role").eq("id",user.id).single();if(e)throw e;profile=data;$("who").textContent=user.email;$("heading").textContent=profile.role==="admin"?"Administrator dashboard":"Customer dashboard";activeTab=profile.role==="admin"?(["customers","domains","hosting","tickets","profile"].includes(requestedTab)?requestedTab:"customers"):(plan?"hosting":((requestedTab==="tickets"||requestedService)?"tickets":requestedTab==="profile"?"profile":"domains"));await render()}
+async function loadSession(){const {data:{session},error}=await db.auth.getSession();if(error)throw error;user=session?.user||null;if(!user){$("authCard").classList.remove("hidden");$("portal").classList.add("hidden");return;}warmApi();$("authCard").classList.add("hidden");$("portal").classList.remove("hidden");const {data,error:e}=await db.from("profiles").select("full_name,phone,address,role").eq("id",user.id).single();if(e)throw e;profile=data;$("who").textContent=user.email;$("heading").textContent=profile.role==="admin"?"Administrator dashboard":"Customer dashboard";activeTab=profile.role==="admin"?(["customers","domains","hosting","tickets","profile"].includes(requestedTab)?requestedTab:"customers"):(plan?"hosting":((requestedTab==="tickets"||requestedService)?"tickets":requestedTab==="profile"?"profile":"domains"));await render()}
 async function render(){
  const admin=profile.role==="admin";
  const tabs=admin?["customers","domains","hosting","tickets","profile"]:["domains","hosting","tickets","profile"];
