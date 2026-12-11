@@ -32,14 +32,7 @@ const ready=!!(window.supabase&&/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(cfg
 const db=ready?window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 let user=null,profile=null,zones=[],orders=[];
 const API_BASE_URL=String(cfg.apiBaseUrl||'').replace(/\/$/,'');
-async function verifyApiSession(session){
- if(!API_BASE_URL)throw new Error('NexaHost main API address is not configured.');
- const response=await fetch(API_BASE_URL+'/api/v1/me',{method:'GET',headers:{Authorization:'Bearer '+session.access_token,Accept:'application/json'},cache:'no-store',credentials:'omit',redirect:'error'});
- const result=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(result.error||'Main server could not verify your session.');
- if(result.id!==session.user.id)throw new Error('Main server identity check did not match this account.');
- return result;
-}
+function warmApi(){if(!API_BASE_URL)return;fetch(API_BASE_URL+'/health',{method:'GET',cache:'no-store',credentials:'omit',redirect:'error'}).catch(()=>{});}
 const msg=(id,t)=>{$(id).textContent=t;$(id).classList.remove('hidden')},esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const valid=v=>/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(v);
 const isKenyanDomain=v=>(v.toLowerCase().endsWith('.ke'));
@@ -111,7 +104,7 @@ function updateMarketHint(){const v=$('domainName').value.trim().toLowerCase();$
 function view(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!==v));document.querySelectorAll('.navbtn').forEach(x=>x.classList.toggle('active',x.dataset.view===v));}
 document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>view(b.dataset.view));
 $('authMode').onchange=()=>$('nameWrap').classList.toggle('hidden',$('authMode').value!=='register');
-async function start(){const {data:{session},error}=await db.auth.getSession();if(error)throw error;user=session?.user||null;if(!user){$('authPanel').classList.remove('hidden');$('appPanel').classList.add('hidden');return;}await verifyApiSession(session);const p=await db.from('profiles').select('full_name,role').eq('id',user.id).single();if(p.error)throw p.error;profile=p.data;$('authPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');$('welcome').textContent=profile.role==='admin'?'NexaHost administrator':'NexaHost domain dashboard';$('accountInfo').textContent=user.email+' · '+profile.role;await refresh();}
+async function start(){const {data:{session},error}=await db.auth.getSession();if(error)throw error;user=session?.user||null;if(!user){$('authPanel').classList.remove('hidden');$('appPanel').classList.add('hidden');return;}warmApi();const p=await db.from('profiles').select('full_name,role').eq('id',user.id).single();if(p.error)throw p.error;profile=p.data;$('authPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');$('welcome').textContent=profile.role==='admin'?'NexaHost administrator':'NexaHost domain dashboard';$('accountInfo').textContent=user.email+' · '+profile.role;await refresh();}
 async function refresh(){const admin=profile.role==='admin';let zq=db.from('dns_zones').select('*').order('created_at',{ascending:false}),oq=db.from('domain_orders').select('*').order('created_at',{ascending:false});if(!admin){zq=zq.eq('user_id',user.id);oq=oq.eq('user_id',user.id);}const [z,o]=await Promise.all([zq,oq]);if(z.error)throw z.error;if(o.error)throw o.error;zones=z.data||[];orders=o.data||[];$('domainCount').textContent=orders.length;$('zoneCount').textContent=zones.length;$('summary').innerHTML='<div class="item"><b>Registrar requests</b><span class="pill">'+orders.length+'</span></div><div class="item"><b>DNS zones in shared database</b><span class="pill">'+zones.length+'</span></div><div class="item"><b>Proposed .nexaglobal registry</b><span class="pill">Approval required</span></div>';renderZones();renderOrders();if(admin){$('registrarCentreNav').style.display='block';renderRegistrarCentre();}else{$('registrarCentreNav').style.display='none';}const r=await db.from('registry_project').select('approval_status').eq('id',1).maybeSingle();if(!r.error&&r.data)$('registryStatus').textContent=r.data.approval_status.replaceAll('_',' ');}}
 async function renderRegistrarCentre(){
  $('centreOrderCount').textContent=orders.length;
