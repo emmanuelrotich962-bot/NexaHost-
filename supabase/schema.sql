@@ -234,7 +234,13 @@ with check(user_id=auth.uid() and exists(select 1 from public.dns_zones z where 
 drop policy if exists "DNS records owner or admin update" on public.dns_records;
 create policy "DNS records owner or admin update" on public.dns_records for update to authenticated
 using(user_id=auth.uid() or private.is_nexahost_admin())
-with check(user_id=auth.uid() or private.is_nexahost_admin());
+with check(
+ private.is_nexahost_admin()
+ or (
+   user_id=auth.uid()
+   and exists(select 1 from public.dns_zones z where z.id=zone_id and z.user_id=auth.uid())
+ )
+);
 drop policy if exists "DNS records owner or admin delete" on public.dns_records;
 create policy "DNS records owner or admin delete" on public.dns_records for delete to authenticated
 using(user_id=auth.uid() or private.is_nexahost_admin());
