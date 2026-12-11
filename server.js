@@ -143,7 +143,8 @@ app.post("/api/v1/sites/:siteId/publish", requireUser, async (req, res, next) =>
         return res.status(400).json({ error: "A website file exceeds the 20 MB file limit." });
       }
       totalBytes += Number(file.size_bytes);
-      if (/^(?:.*\\/)?index\\.html?$/i.test(file.relative_path)) hasIndex = true;
+      const finalName = file.relative_path.toLowerCase().split("/").pop();
+      if (finalName === "index.html" || finalName === "index.htm") hasIndex = true;
     }
     if (totalBytes > 100 * 1024 * 1024) return res.status(400).json({ error: "Website exceeds the 100 MB total upload limit." });
     if (!hasIndex) return res.status(400).json({ error: "A website must contain an index.html file." });
