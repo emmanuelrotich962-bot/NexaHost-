@@ -49,7 +49,7 @@ Do not give administrator access to customers. Keep the database trigger enabled
 - Review Supabase Auth rate limits, email delivery, database backups, logs, and security settings before launch.
 
 ## Important
-The dashboard UI and database security foundation are now in the repository. The portal will not authenticate until the Supabase project URL and publishable key are configured and the SQL schema has been run. This is not yet a fully production-certified hosting/billing platform.
+The dashboard UI, shared Supabase client configuration, and database security foundation are now in the repository. Supabase tables and policies have been applied. Authentication still needs email/site URL settings and an administrator account before customer use. This is not yet a fully production-certified hosting/billing platform.
 
 
 ## Connected portal workflows
@@ -68,9 +68,9 @@ alter table public.profiles add column if not exists address text;
 
 ## Required before users can sign up
 
-The GitHub code is connected, but it cannot connect to your private Supabase project until you configure it:
+The NexaHost Supabase project is now linked through `nexahost-config.js`. The database schema has been applied and verified. Before customer use, complete the Auth URL/email settings and administrator setup below:
 1. Create your Supabase project and run `supabase/schema.sql`.
-2. In `dashboard.html`, replace the two setup placeholders with your Supabase Project URL and publishable/anon key.
+2. `nexahost-config.js` now contains the NexaHost project URL and its publishable key. Do not replace it with a service-role/secret key.
 3. In Supabase Auth settings, configure email confirmation, the deployed site's Site URL and Redirect URLs, and password recovery.
 4. Register your own account, verify the email, then promote that account to `admin` using the one-time SQL procedure above.
 5. Test with a separate customer account. Confirm it cannot see other customers' records or access admin functions.
