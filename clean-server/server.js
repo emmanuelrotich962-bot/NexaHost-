@@ -50,6 +50,7 @@ const limiter = rateLimit({
 app.use("/api", limiter);
 
 app.get("/", (_req, res) => {
+  res.set("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
   res.json({
     name: "NexaHost API",
     version: "1.0.0",
@@ -67,7 +68,7 @@ app.get("/health", (_req, res) => {
 });
 
 app.get("/api/v1/status", (_req, res) => {
-  res.set("Cache-Control", "no-store");
+  res.set("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
   res.json({
     service: "NexaHost",
     apiVersion: "v1",
@@ -141,7 +142,7 @@ app.post("/api/v1/domains/availability", requireUser, (req, res) => {
 
 
 app.get("/api/v1/domains/providers", (_req, res) => {
-  res.set("Cache-Control", "no-store");
+  res.set("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
   res.json({
     markets: [
       { id: "kenyan", availabilityLookup: false, registration: false },
